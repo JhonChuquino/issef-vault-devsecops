@@ -27,4 +27,4 @@ titulo "Resultado"
 probar issef_app "$CLAVE_VIEJA" "contraseña vieja"
 probar issef_app "$CLAVE_NUEVA" "contraseña nueva"
 echo
-echo "    ISSEF sigue funcionando: vuelve a pedir la contraseña a Vault cada 30 segundos."
+echo "    ISMAQ sigue funcionando: vuelve a pedir la contraseña a Vault cada 15 segundos."

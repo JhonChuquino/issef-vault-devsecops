@@ -14,4 +14,4 @@ ANTERIOR=$(( $(vault kv metadata get -format=json secret/issef/app | jq .data.cu
 titulo "Rollback del secreto a la version $ANTERIOR"
 vault kv rollback -version="$ANTERIOR" secret/issef/app >/dev/null; ver
 echo
-echo "    ISSEF toma el valor corregido en su siguiente recarga (30 s), sin redeploy."
+echo "    ISMAQ toma el valor corregido en su siguiente recarga (30 s), sin redeploy."

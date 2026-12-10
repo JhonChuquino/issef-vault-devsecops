@@ -5,7 +5,7 @@ usar_token_raiz
 ROLE_ID=$(vault read -field=role_id auth/approle/role/issef-api/role-id)
 SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/issef-api/secret-id)
 
-titulo "ISSEF inicia sesion en Vault con AppRole (role_id + secret_id)"
+titulo "ISMAQ inicia sesion en Vault con AppRole (role_id + secret_id)"
 VAULT_TOKEN=$(vault write -field=token auth/approle/login role_id="$ROLE_ID" secret_id="$SECRET_ID")
 export VAULT_TOKEN
 vault token lookup -format=json | jq '{display_name: .data.display_name, policies: .data.policies, ttl_segundos: .data.ttl}'
