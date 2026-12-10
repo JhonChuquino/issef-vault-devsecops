@@ -1,0 +1,60 @@
+diff --git a/Framework/Program.cs b/Framework/Program.cs
+index a24fdee..edc3e29 100644
+--- a/Framework/Program.cs
++++ b/Framework/Program.cs
+@@ -3,6 +3,7 @@ using Framework.Data;
+ using Framework.Models.Identity;
+ using Framework.Services;
+ using Framework.Services.Report;
++using Framework.Services.Vault;
+ using Microsoft.AspNetCore.Authentication.JwtBearer;
+ using Microsoft.AspNetCore.DataProtection;
+ using Microsoft.AspNetCore.HttpOverrides;
+@@ -16,14 +17,25 @@ AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+ 
+ var builder = WebApplication.CreateBuilder(args);
+ 
++// Grupo 3 - Unidad IV: secretos desde HashiCorp Vault. Con Vault:Enabled=false ISSEF funciona igual que antes.
++var vault = builder.Configuration.AddIssefVault();
++
+ // El plan de la base admite pocas conexiones y se comparte entre el equipo.
+ var databaseConnection = new NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("DefaultConnection"))
+ {
+     MaxPoolSize = builder.Configuration.GetValue("Database:MaxPoolSize", 4)
+ };
+ 
++// Con Vault activo la cadena de conexión no lleva contraseña: Npgsql la pide a Vault y la refresca sola.
++var dataSourceBuilder = new NpgsqlDataSourceBuilder(databaseConnection.ConnectionString);
++if (vault is not null)
++{
++    dataSourceBuilder.UseVaultPassword(vault, builder.Configuration);
++}
++var dataSource = dataSourceBuilder.Build();
++
+ builder.Services.AddDbContext<AppDbContext>(options =>
+-    options.UseNpgsql(databaseConnection.ConnectionString));
++    options.UseNpgsql(dataSource));
+ 
+ // Una cancelación del navegador también falla la conexión; los errores reales se registran en Query y Update.
+ builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Connection", LogLevel.Critical);
+diff --git a/Framework/appsettings.json b/Framework/appsettings.json
+index 7bbb78d..42d0629 100644
+--- a/Framework/appsettings.json
++++ b/Framework/appsettings.json
+@@ -66,5 +66,15 @@
+     "DependencyInstallTimeoutSeconds": 300,
+     "GitCloneTimeoutSeconds": 120
+   },
++  "Vault": {
++    "Enabled": false,
++    "Address": "http://localhost:8200",
++    "KvMount": "secret",
++    "KvPath": "issef/app",
++    "DatabaseMount": "database",
++    "DatabaseRole": "issef-app",
++    "ReloadSeconds": 30,
++    "DatabasePasswordRefreshSeconds": 15
++  },
+   "AllowedHosts": "*"
+ }
+\ No newline at end of file

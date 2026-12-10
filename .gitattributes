@@ -1,0 +1,8 @@
+# Los scripts se ejecutan en Linux (dentro de los contenedores): siempre LF, aunque se clone en Windows
+*.sh   text eol=lf
+*.hcl  text eol=lf
+*.sql  text eol=lf
+*.conf text eol=lf
+Dockerfile text eol=lf
+# El parche respeta los finales de linea CRLF de ISSEF: no tocarlo
+*.patch -text

@@ -1,0 +1,18 @@
+# DevSecOps en el pipeline: cada push y pull request se escanea en busca de secretos.
+# Si Gitleaks encuentra una credencial, el pipeline falla y el cambio no se integra.
+name: Escaneo de secretos (Gitleaks)
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # todo el historial, no solo el ultimo commit
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

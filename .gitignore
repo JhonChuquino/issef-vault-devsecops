@@ -1,0 +1,8 @@
+# Nunca subir llaves, tokens ni reportes con datos reales
+*.key
+*.pem
+.env
+.env.*
+vault/.keys/
+reportes/
+*.log

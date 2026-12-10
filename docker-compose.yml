@@ -1,0 +1,60 @@
+# ISSEF + HashiCorp Vault + PostgreSQL
+# Caso aplicativo del Grupo 3 - Unidad IV (Seguridad en el despliegue y gestion de secretos)
+#
+# Este archivo NO contiene ninguna credencial:
+#  - PostgreSQL: el superusuario solo entra por el socket local del contenedor (sin contraseña por red).
+#  - Vault: las llaves de desbloqueo y el token raiz se generan al inicializar (script 00).
+#  - La contraseña inicial de vault_admin es de un solo uso: Vault la rota apenas se conecta (script 01).
+
+name: issef-vault
+
+services:
+  vault:
+    build: ./vault
+    image: issef-vault:1.18
+    container_name: issef-vault
+    command: server
+    ports:
+      - "8200:8200"
+    environment:
+      VAULT_ADDR: "http://127.0.0.1:8200"
+      SKIP_SETCAP: "true"
+    volumes:
+      - ./vault/config:/vault/config:ro
+      - ./vault/policies:/policies:ro
+      - ./vault/scripts:/scripts:ro
+      - vault-data:/vault/file
+      - vault-logs:/vault/logs
+      - vault-keys:/vault/keys
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: issef-postgres
+    # pg_hba propio: sin contraseña solo por socket local; por red siempre scram-sha-256.
+    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf", "-c", "password_encryption=scram-sha-256"]
+    environment:
+      # Solo silencia la validacion de la imagen; el pg_hba.conf de abajo es el que manda.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "55433:5432"   # puerto poco comun: evita chocar con un PostgreSQL instalado en Windows
+    volumes:
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./postgres/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./postgres:/sql:ro
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  vault-data:
+  vault-logs:
+  vault-keys:
+  pg-data:
